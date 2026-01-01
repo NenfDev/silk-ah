@@ -1,0 +1,161 @@
+# SilkAH branding and messages
+# All messages use MiniMessage formatting (https://docs.advntr.dev/minimessage/format.html)
+
+brand:
+  # Display name used in GUI titles and prefix
+  name: "SilkAH"
+  # Gradient used for brand accent
+  accentGradient: "<gradient:#C6FFDD:#FBD786:#f7797d>"
+  # Prefix shown before most chat messages
+  prefix: "<gradient:#C6FFDD:#FBD786:#f7797d>SilkAH</gradient> <gray>»</gray> "
+
+console:
+  # Print a stylized banner on enable/disable
+  logoEnabled: true
+
+messages:
+  no-permission: "<red>You do not have permission to do that.</red>"
+  reloaded: "<green>Configuration reloaded.</green>"
+  only-players: "<red>Only players may run this command.</red>"
+  unknown-subcommand: "<yellow>Unknown subcommand.</yellow> <gray>Use</gray> <green>/ah help</green><gray>.</gray>"
+  invalid-uuid: "<red>Invalid UUID:</red> <white><value></white>"
+  invalid-price: "<red>Invalid price.</red> <gray>Example:</gray> <white>1234.56</white>"
+  hold-item: "<yellow>Hold the item you want to sell in your main hand.</yellow>"
+  listed: "<green>Listed your item for</green> <yellow>$<price></yellow> <gray>(<hours>h)</gray>"
+  quicklisted: "<green>Quick-listed your item for</green> <yellow>$<price></yellow><green>.</green>"
+  no-returns: "<yellow>You have no items to claim.</yellow>"
+  claimed-returns: "<green>Claimed</green> <white><count></white> <green>returned item stack<plural>.</green>"
+  coming-soon: "<gray>Coming soon.</gray>"
+
+  # Usage messages
+  usage.buy: "<white>/ah buy <listing-id></white>"
+  usage.inspect: "<white>/ah inspect <listing-id></white>"
+  usage.sell: "<white>/ah sell <price> [hours]</white>"
+  usage.quicksell: "<white>/ah quicksell <price></white>"
+  usage.watch: "<white>/ah watch add <MATERIAL> [minPrice] [maxPrice]</white><gray> | </gray><white>/ah watch list</white><gray> | </gray><white>/ah watch clear</white><gray> | </gray><white>/ah watch remove <MATERIAL></white>"
+  usage.relist: "<white>/ah relist <expired-id> [price]</white>"
+  usage.cancel: "<white>/ah cancel <listing-id></white>"
+  invalid-hours: "<red>Invalid duration hours.</red> <gray>Example:</gray> <white>24</white>"
+  listing-unavailable: "<yellow>That listing is no longer available.</yellow>"
+
+  # Help
+  help.header: "<gradient:#C6FFDD:#FBD786:#f7797d>SilkAH</gradient> <gray>▸</gray> <white>Help</white>"
+  help.sep: "<gray>——————————————</gray>"
+  help.shortcuts.header: "<white>Shortcuts</white>"
+  help.shortcuts:
+    - "<gray>•</gray> <green>/ah</green> <gray>Open the Auction House</gray>"
+    - "<gray>•</gray> <white>In GUI:</white> <green>Left‑click</green> Buy <gray>•</gray> <aqua>Right‑click</aqua> Inspect <gray>•</gray> <yellow>Q</yellow> Watch"
+  help.commands.header: "<white>Commands</white>"
+  help.commands.open: "<green>/ah</green> <gray>Open the Auction House</gray>"
+  help.commands.sell: "<green>/ah sell <price> [hours]</green> <gray>List held item</gray>"
+  help.commands.quicksell: "<green>/ah quicksell <price></green> <gray>Fast list held item</gray>"
+  help.commands.buy: "<green>/ah buy <id></green> <gray>Buy by ID</gray>"
+  help.commands.inspect: "<green>/ah inspect <id></green> <gray>Inspect listing</gray>"
+  help.commands.cancel: "<green>/ah cancel <id></green> <gray>Cancel your listing</gray>"
+  help.commands.watch: "<green>/ah watch add|remove|list|clear</green> <gray>Manage watchlist</gray>"
+  help.commands.relist: "<green>/ah relist <expired-id> [price]</green> <gray>Relist expired</gray>"
+  help.commands.claim: "<green>/ah claim</green> <gray>Collect returns</gray>"
+  help.commands.reload: "<red>/ah reload</red> <gray>Reload config</gray>"
+  help.tips.header: "<white>Pro tips</white>"
+  help.tips:
+    - "<gray>•</gray> <white>Quick‑sell:</white> /ah quicksell <price> <gray>while holding an item</gray>"
+  help.footer: "<gray>Happy trading.</gray>"
+  gui-open: "<gray>Open the Auction House:</gray> <white>/<label></white>"
+
+  # Economy and buying
+  economy-unavailable: "<red>Economy is not available. Please contact an admin.</red>"
+  cannot-buy-own: "<yellow>You cannot buy your own listing.</yellow>"
+  expired: "<red>This listing has expired.</red>"
+  already-sold: "<red>This listing was already sold.</red>"
+  payment-failed: "<red>Payment failed.</red>"
+  purchase-complete: "<green>Purchased for</green> <yellow>$<amount></yellow><green>.</green>"
+  # Action bar and seller-side sale notice
+  purchase-buyer-actionbar: "<green>Purchased:</green> <yellow>$<amount></yellow>"
+  purchase-seller-actionbar: "<green>Sold:</green> <yellow>$<amount></yellow> <gray>to</gray> <white><buyer></white>"
+  sold-seller: "<green>Your listing sold for</green> <yellow>$<amount></yellow> <gray>to</gray> <white><buyer></white>"
+  insufficient-funds: "<red>Insufficient funds.</red> <gray>Price:</gray> <green>$<price></green> <gray>Your balance:</gray> <yellow>$<balance></yellow>"
+
+  # Seller notifications
+  listing-expired-seller: "<yellow>Your listing expired.</yellow> <gray>Use</gray> <green>/ah claim</green> <gray>to collect items.</gray>"
+  relisted: "<green>Relisted item for</green> <yellow>$<price></yellow> <gray>(<hours>h)</gray>"
+  relist-invalid-price: "<red>Invalid price.</red> <gray>Example:</gray> <white>1234.56</white>"
+
+  # Listing feedback
+  listed-actionbar: "<green>Listed:</green> <yellow>$<price></yellow> <gray>(<hours>h)</gray>"
+  listing-limit: "<red>You have reached your active listing limit.</red> <gray>Max:</gray> <white><max></white>"
+
+  # Confirm modal
+  confirm.cancelled: "<gray>Purchase cancelled.</gray>"
+  confirm.error: "<red>Could not complete purchase.</red> <gray>Try again.</gray>"
+
+  # Watchlist
+  watch.added: "<green>Added watch for</green> <white><material></white><gray>.</gray> <gray>Range:</gray> <white><min></white>–<white><max></white>"
+  watch.removed: "<yellow>Removed watch for</yellow> <white><material></white><gray>.</gray>"
+  watch.added-simple: "<green>Watching</green> <white><material></white>"
+  watch.removed-simple: "<yellow>Unwatched</yellow> <white><material></white>"
+  watch.list.header: "<gray>— Your Watchlist —</gray>"
+  watch.list.entry: "<gray>-</gray> <white><material></white> <gray>(min</gray> <white><min></white><gray>, max</gray> <white><max></white><gray>)</gray>"
+  watch.list.empty: "<yellow>Your watchlist is empty.</yellow>"
+  watch.cleared: "<green>Cleared your watchlist.</green>"
+  watch.invalid-material: "<red>Unknown material:</red> <white><material></white>"
+  watch.notify: "<green>Watch match:</green> <white><material></white> <gray>for</gray> <yellow>$<price></yellow>"
+  watch.manage-hint: "<gray>Use</gray> <green>/ah watch</green> <gray>to manage your watchlist.</gray>"
+
+  notifications-toggled: "<green>Auction alerts have been <white><state></white>.</green>"
+
+  # Relist
+  relist.not-found: "<yellow>Listing not found or already expired/sold.</yellow>"
+  relist.not-owner: "<red>You do not own this listing.</red>"
+
+  # Cancel/remove listing
+  cancel.success: "<green>Cancelled listing.</green> <gray>The item was moved to</gray> <white>Returns</white><gray>.</gray>"
+  cancel.not-found: "<yellow>Listing not found or already sold/expired.</yellow>"
+  cancel.not-owner: "<red>You do not own this listing.</red>"
+
+  # Listing via GUI disabled notice
+  list.gui-disabled: "<yellow>Listing from the GUI is disabled.</yellow> <gray>Use</gray> <green>/ah sell &lt;price&gt; [hours]</green><gray>.</gray>"
+
+  # Economy error with refund status placeholder
+  payment-economy-error: "<red>Purchase could not be completed due to an economy error.</red> <gray>Your funds have</gray> <white><refund_status></white> <gray>been refunded.</gray>"
+
+gui:
+  # Inventory titles.
+  title-auction-house: "SilkAH ▸ Marketplace"
+  title-confirm-buy: "SilkAH ▸ Confirm Purchase"
+  title-search: "SilkAH ▸ Search & Filter"
+  title-watchlist: "SilkAH ▸ Your Watchlist"
+  title-watch-edit: "SilkAH ▸ Edit Watch"
+  title-material-picker: "SilkAH ▸ Pick Material"
+  title-seller-picker: "SilkAH ▸ Pick Seller"
+  title-suggestions: "SilkAH ▸ Suggestions"
+  title-number: "SilkAH ▸ Enter Number"
+  title-inspect: "SilkAH ▸ Listing Details"
+  title-filters: "SilkAH ▸ Filters"
+  title-list: "SilkAH ▸ List Item"
+  title-returns: "SilkAH ▸ Returns"
+
+  # Item labels/lore templates
+  item-listing-lore:
+    - "<yellow>Price:</yellow> <gold>$<price></gold>"
+    - "<yellow>Balance:</yellow> <green>$<balance></green>"
+    - "<gray>Seller:</gray> <white><seller></white>"
+    - "<gray>Expires in:</gray> <white><time></white>"
+    - ""
+    - "<gray>• <green>Left-Click</green> to <white>Purchase</white>"
+    - "<gray>• <aqua>Right-Click</aqua> to <white>Inspect</white>"
+    - "<gray>• <yellow>Press Q</yellow> to <white>Watch</white>"
+
+  item-confirm-lore:
+    - "<gray>Total Price:</gray> <gold>$<price></gold>"
+    - "<gray>Seller:</gray> <white><seller></white>"
+    - "<gray>Expires in:</gray> <white><time></white>"
+
+  label-confirm: "<green>Confirm Purchase</green>"
+  label-cancel: "<red>Cancel</red>"
+  label-back: "<white>Back</white>"
+  label-page: "<gray>Page <white><current></white> / <white><total></white></gray>"
+  label-next: "<white>Next Page</white> <gray>»</gray>"
+  label-prev: "<gray>«</gray> <white>Previous Page</white>"
+  label-search: "<gradient:#00E5FF:#00FFC6>Search & Filter</gradient>"
+  label-search-query: "<gradient:#00E5FF:#00FFC6>Search:</gradient> <white>\"<query>\"</white>"
+  label-watchlist: "<gradient:#00E5FF:#00FFC6>Your Watchlist</gradient>"

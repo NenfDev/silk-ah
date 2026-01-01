@@ -1,0 +1,33 @@
+# SilkAH main configuration
+
+# General settings
+debug: false
+
+# Console branding
+console:
+  logo: true
+
+# GUI settings
+gui:
+  title: "SilkAH"
+  # Play sounds on certain actions
+  sounds: true
+
+# Notification settings
+notifications:
+  # Enable/disable all notifications (watchlist, sales, expiry) globally
+  enabled: true
+
+# Economy settings
+economy:
+  # Default tax taken from sales if no group match (percents, e.g. 5.0 = 5%)
+  tax-default-percent: 5.0
+
+# Listing settings
+listing:
+  # Default duration for new listings
+  default-duration-hours: 24
+  # Max active listings per player (default)
+  max-listings-default: 10
+  # How often to check for expired listings (in seconds)
+  sweep-interval-seconds: 60

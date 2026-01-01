@@ -1,0 +1,15 @@
+# Default limits configuration (placeholder)
+groups:
+  default:
+    slots: 10
+    duration_hours: 24
+    # New: enforce duration bounds to prevent infinite listings
+    min_duration_hours: 1
+    max_duration_hours: 48
+    tax_percent: 5
+  vip:
+    slots: 20
+    duration_hours: 36
+    min_duration_hours: 1
+    max_duration_hours: 72
+    tax_percent: 3

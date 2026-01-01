@@ -1,0 +1,49 @@
+name: SilkAH
+version: '1.0'
+main: dev.lsdmc.silkAH.SilkAH
+api-version: '1.21'
+prefix: SilkAH
+load: STARTUP
+authors: [ Nenf ]
+description: Silk Auction House plugin
+website: https://lsdmc.dev
+softdepend:
+  - Vault
+  - LuckPerms
+  - PlaceholderAPI
+
+commands:
+  ah:
+    description: Open the SilkAH auction house.
+    usage: "/ah help"
+    aliases: [auctionhouse, auction, ahouse]
+    permission: silkah.use
+
+permissions:
+  silkah.use:
+    description: Allows using /ah base command
+    default: true
+  silkah.sell:
+    description: Allows selling items with /ah sell and /ah quicksell
+    default: true
+  silkah.quicksell:
+    description: Allows quickselling items
+    default: true
+  silkah.watch:
+    description: Allows using watchlist commands
+    default: true
+  silkah.search:
+    description: Allows search subcommand
+    default: true
+  silkah.relist:
+    description: Allows relisting items
+    default: true
+  silkah.cancel:
+    description: Allows cancelling own active listings
+    default: true
+  silkah.compact:
+    description: Allows opening compact overlay
+    default: true
+  silkah.admin:
+    description: Allows admin functions and reload
+    default: op

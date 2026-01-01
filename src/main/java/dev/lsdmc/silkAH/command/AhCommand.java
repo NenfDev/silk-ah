@@ -32,7 +32,6 @@ public class AhCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
-        // Handle help for all senders (console-friendly) before player-only guard
         if (args.length > 0 && args[0].equalsIgnoreCase("help")) {
             sendHelp(sender, label);
             return true;
@@ -44,7 +43,6 @@ public class AhCommand implements CommandExecutor, TabCompleter {
         }
 
         if (args.length == 0) {
-            // Base command: open main GUI
             if (!player.hasPermission("silkah.use")) {
                 player.sendMessage(plugin.getMessages().msg("no-permission"));
                 return true;
@@ -53,363 +51,338 @@ public class AhCommand implements CommandExecutor, TabCompleter {
             return true;
         }
 
-        String sub = args[0].toLowerCase(Locale.ROOT);
+        String subCommand = args[0].toLowerCase(Locale.ROOT);
+        switch (subCommand) {
+            case "claim" -> handleClaim(player);
+            case "buy" -> handleBuy(player, args);
+            case "sell" -> handleSell(player, args);
+            case "quicksell" -> handleQuickSell(player, args);
+            case "watch" -> handleWatch(player, args);
+            case "cancel", "remove", "delist" -> handleCancel(player, args);
+            case "admin" -> handleAdmin(player, args);
+            case "reload" -> handleReload(sender);
+            case "notifications", "notify", "alerts" -> handleToggleNotifications(player);
+            case "inspect" -> handleInspect(player, args);
+            case "compact" -> handleCompact(player);
+            case "search" -> handleSearch(player);
+            case "relist" -> handleRelist(player, args);
+            default -> sendHelp(player, label);
+        }
+        return true;
+    }
 
-        switch (sub) {
-            case "claim" -> {
-                int count = plugin.getListingManager().claimReturns(player);
-                if (count <= 0) {
-                    player.sendMessage(plugin.getMessages().msg("no-returns"));
-                } else {
-                    String plural = count == 1 ? "" : "s";
-                    player.sendMessage(plugin.getMessages().msg("claimed-returns", java.util.Map.of(
-                            "count", String.valueOf(count),
-                            "plural", plural
-                    )));
-                }
-                return true;
-            }
-            case "buy" -> {
-                if (args.length < 2) {
-                    player.sendMessage(plugin.getMessages().msg("usage.buy"));
-                    return true;
-                }
-                if (!plugin.getEconomyManager().isAvailable()) {
-                    player.sendMessage(plugin.getMessages().msg("economy-unavailable"));
-                    return true;
-                }
-                try {
-                    UUID id = UUID.fromString(args[1]);
-                    plugin.getListingManager().buyListing(player, id);
-                } catch (IllegalArgumentException ex) {
-                    player.sendMessage(plugin.getMessages().msg("invalid-uuid", java.util.Map.of("value", args[1])));
-                }
-                return true;
-            }
-            case "inspect" -> {
-                if (args.length < 2) {
-                    player.sendMessage(plugin.getMessages().msg("usage.inspect"));
-                    return true;
-                }
-                try {
-                    UUID id = UUID.fromString(args[1]);
-                    var opt = plugin.getListingManager().getById(id);
-                    if (opt.isEmpty()) {
-                        player.sendMessage(plugin.getMessages().msg("listing-unavailable"));
-                        return true;
-                    }
-                    var l = opt.get();
-                    String seller = player.getServer().getOfflinePlayer(l.getSeller()).getName();
-                    player.sendMessage(plugin.getMessages().prefix().append(Text.mm("<gray>Listing Details:</gray>")));
-                    player.sendMessage(Text.mm("<gray>  Item:</gray> <white>" + Text.pretty(l.getItem().getType()) + "</white>"));
-                    player.sendMessage(Text.mm("<gray>  Price:</gray> <gold>$" + Text.money(l.getPrice()) + "</gold>"));
-                    player.sendMessage(Text.mm("<gray>  Seller:</gray> <white>" + (seller == null ? l.getSeller() : seller) + "</white>"));
-                    player.sendMessage(Text.mm("<gray>  ID:</gray> <dark_gray>" + l.getId() + "</dark_gray>"));
-                } catch (IllegalArgumentException ex) {
-                    player.sendMessage(plugin.getMessages().msg("invalid-uuid", java.util.Map.of("value", args[1])));
-                }
-                return true;
-            }
-            case "reload" -> {
-                if (!sender.hasPermission("silkah.admin")) {
-                    sender.sendMessage(plugin.getMessages().msg("no-permission"));
-                    return true;
-                }
-                plugin.reloadConfig();
-                plugin.getMessages().reload();
-                sender.sendMessage(plugin.getMessages().msg("reloaded"));
-                return true;
-            }
-            case "admin" -> {
-                if (!sender.hasPermission("silkah.admin")) {
-                    sender.sendMessage(plugin.getMessages().msg("no-permission"));
-                    return true;
-                }
-                if (args.length < 2) {
-                    sender.sendMessage(dev.lsdmc.silkAH.util.Text.mm("<red>Usage: /ah admin <cancel|returns> ...</red>"));
-                    return true;
-                }
-                String adminSub = args[1].toLowerCase(Locale.ROOT);
-                switch (adminSub) {
-                    case "cancel" -> {
-                        if (args.length < 3) {
-                            sender.sendMessage(dev.lsdmc.silkAH.util.Text.mm("<red>Usage: /ah admin cancel <id></red>"));
-                            return true;
-                        }
-                        UUID id = tryParseUuid(args[2]);
-                        if (id == null) {
-                            sender.sendMessage(dev.lsdmc.silkAH.util.Text.mm("<red>Invalid UUID.</red>"));
-                            return true;
-                        }
-                        boolean ok = plugin.getListingManager().cancelListingAdmin(player, id);
-                        sender.sendMessage(plugin.getMessages().prefix().append(Text.mm(ok ? "<green>Force cancelled listing.</green>" : "<red>Listing not found.</red>")));
-                    }
-                    case "returns" -> {
-                        if (args.length < 3) {
-                            sender.sendMessage(dev.lsdmc.silkAH.util.Text.mm("<red>Usage: /ah admin returns <player></red>"));
-                            return true;
-                        }
-                        OfflinePlayer target = Bukkit.getOfflinePlayer(args[2]);
-                        new dev.lsdmc.silkAH.gui.ReturnsMenu(plugin).open(player, 0, null, false, null, target.getUniqueId());
-                    }
-                    default -> sender.sendMessage(dev.lsdmc.silkAH.util.Text.mm("<red>Unknown admin subcommand.</red>"));
-                }
-                return true;
-            }
-            case "compact" -> {
-                if (!player.hasPermission("silkah.compact")) {
-                    player.sendMessage(plugin.getMessages().msg("no-permission"));
-                    return true;
-                }
-                new SlimViewMenu(plugin).open(player);
-                return true;
-            }
-            case "sell" -> {
-                if (!player.hasPermission("silkah.sell")) {
-                    player.sendMessage(plugin.getMessages().msg("no-permission"));
-                    return true;
-                }
-                if (args.length < 2) {
-                    player.sendMessage(plugin.getMessages().msg("usage.sell"));
-                    return true;
-                }
-                Double price = parseDouble(args[1]);
-                if (price == null || price <= 0) {
-                    player.sendMessage(plugin.getMessages().msg("invalid-price"));
-                    return true;
-                }
-                // Use group default and clamp to [min,max]
-                int hours = plugin.getLimitManager().getDefaultDurationHours(player);
-                if (args.length >= 3) {
-                    Integer h = parseInt(args[2]);
-                    if (h == null || h <= 0) {
-                        player.sendMessage(plugin.getMessages().msg("invalid-hours"));
-                        return true;
-                    }
-                    int minH = plugin.getLimitManager().getMinDurationHours(player);
-                    int maxH = plugin.getLimitManager().getMaxDurationHours(player);
-                    hours = Math.max(minH, Math.min(maxH, h));
-                }
-                // Ensure default is within bounds as well
-                int minH = plugin.getLimitManager().getMinDurationHours(player);
-                int maxH = plugin.getLimitManager().getMaxDurationHours(player);
-                hours = Math.max(minH, Math.min(maxH, hours));
-                ItemStack inHand = player.getInventory().getItemInMainHand();
-                if (inHand == null || inHand.getType() == Material.AIR) {
-                    player.sendMessage(plugin.getMessages().msg("hold-item"));
-                    return true;
-                }
-                long durationMs = hours * 60L * 60L * 1000L;
-                // Create listing with the full stack in hand (simple behavior)
-                plugin.getListingManager().listItem(player, inHand, price, durationMs);
-                // Remove from player hand
-                player.getInventory().setItemInMainHand(null);
-                player.sendMessage(plugin.getMessages().msg("listed", java.util.Map.of(
-                        "price", dev.lsdmc.silkAH.util.Text.money(price),
-                        "hours", String.valueOf(hours)
-                )));
-                return true;
-            }
-            case "quicksell" -> {
-                if (!player.hasPermission("silkah.quicksell")) {
-                    player.sendMessage(plugin.getMessages().msg("no-permission"));
-                    return true;
-                }
-                ItemStack inHand = player.getInventory().getItemInMainHand();
-                if (inHand == null || inHand.getType() == Material.AIR) {
-                    player.sendMessage(plugin.getMessages().msg("hold-item"));
-                    return true;
-                }
-                Double price = args.length >= 2 ? parseDouble(args[1]) : null;
-                if (price == null || price <= 0) {
-                    var stats = plugin.getPriceHistoryManager().getStats(inHand.getType());
-                    if (stats.volume() > 0 && stats.median() > 0) {
-                        price = stats.median();
-                    }
-                }
-                if (price == null || price <= 0) {
-                    player.sendMessage(plugin.getMessages().msg("usage.quicksell"));
-                    return true;
-                }
-                // Use bounded default hours
-                int hours = plugin.getLimitManager().getDefaultDurationHours(player);
-                int minH = plugin.getLimitManager().getMinDurationHours(player);
-                int maxH = plugin.getLimitManager().getMaxDurationHours(player);
-                hours = Math.max(minH, Math.min(maxH, hours));
-                long durationMs = hours * 60L * 60L * 1000L;
-                plugin.getListingManager().listItem(player, inHand, price, durationMs);
-                player.getInventory().setItemInMainHand(null);
-                player.sendMessage(plugin.getMessages().msg("quicklisted", java.util.Map.of(
-                        "price", dev.lsdmc.silkAH.util.Text.money(price)
-                )));
-                return true;
-            }
-            case "watch" -> {
-                if (!player.hasPermission("silkah.watch")) {
-                    player.sendMessage(plugin.getMessages().msg("no-permission"));
-                    return true;
-                }
-                if (args.length < 2) {
+    private void handleClaim(Player player) {
+        int count = plugin.getListingManager().claimReturns(player);
+        if (count <= 0) {
+            player.sendMessage(plugin.getMessages().msg("no-returns"));
+        } else {
+            player.sendMessage(plugin.getMessages().msg("claimed-returns", java.util.Map.of(
+                    "count", String.valueOf(count),
+                    "plural", count == 1 ? "" : "s"
+            )));
+        }
+    }
+
+    private void handleBuy(Player player, String[] args) {
+        if (args.length < 2) {
+            player.sendMessage(plugin.getMessages().msg("usage.buy"));
+            return;
+        }
+        UUID id = tryParseUuid(args[1]);
+        if (id == null) {
+            player.sendMessage(plugin.getMessages().msg("invalid-uuid", java.util.Map.of("value", args[1])));
+            return;
+        }
+        plugin.getListingManager().buyListing(player, id);
+    }
+
+    private void handleSell(Player player, String[] args) {
+        if (!player.hasPermission("silkah.sell")) {
+            player.sendMessage(plugin.getMessages().msg("no-permission"));
+            return;
+        }
+        if (args.length < 2) {
+            player.sendMessage(plugin.getMessages().msg("usage.sell"));
+            return;
+        }
+        Double price = parseDouble(args[1]);
+        if (price == null || price <= 0) {
+            player.sendMessage(plugin.getMessages().msg("invalid-price"));
+            return;
+        }
+
+        int hours = getClampedDuration(player, args.length >= 3 ? parseInt(args[2]) : null);
+        if (args.length >= 3 && (parseInt(args[2]) == null || parseInt(args[2]) <= 0)) {
+            player.sendMessage(plugin.getMessages().msg("invalid-hours"));
+            return;
+        }
+
+        ItemStack inHand = player.getInventory().getItemInMainHand();
+        if (inHand.getType() == Material.AIR) {
+            player.sendMessage(plugin.getMessages().msg("hold-item"));
+            return;
+        }
+
+        long durationMs = hours * 3600000L;
+        plugin.getListingManager().listItem(player, inHand, price, durationMs);
+        player.getInventory().setItemInMainHand(null);
+        player.sendMessage(plugin.getMessages().msg("listed", java.util.Map.of(
+                "price", Text.money(price),
+                "hours", String.valueOf(hours)
+        )));
+    }
+
+    private void handleQuickSell(Player player, String[] args) {
+        if (!player.hasPermission("silkah.quicksell")) {
+            player.sendMessage(plugin.getMessages().msg("no-permission"));
+            return;
+        }
+        ItemStack inHand = player.getInventory().getItemInMainHand();
+        if (inHand.getType() == Material.AIR) {
+            player.sendMessage(plugin.getMessages().msg("hold-item"));
+            return;
+        }
+        Double price = args.length >= 2 ? parseDouble(args[1]) : null;
+        if (price == null || price <= 0) {
+            var stats = plugin.getPriceHistoryManager().getStats(inHand.getType());
+            if (stats.volume() > 0 && stats.median() > 0) price = stats.median();
+        }
+        if (price == null || price <= 0) {
+            player.sendMessage(plugin.getMessages().msg("usage.quicksell"));
+            return;
+        }
+
+        int hours = getClampedDuration(player, null);
+        long durationMs = hours * 3600000L;
+        plugin.getListingManager().listItem(player, inHand, price, durationMs);
+        player.getInventory().setItemInMainHand(null);
+        player.sendMessage(plugin.getMessages().msg("quicklisted", java.util.Map.of("price", Text.money(price))));
+    }
+
+    private void handleWatch(Player player, String[] args) {
+        if (!player.hasPermission("silkah.watch")) {
+            player.sendMessage(plugin.getMessages().msg("no-permission"));
+            return;
+        }
+        if (args.length < 2) {
+            player.sendMessage(plugin.getMessages().msg("usage.watch"));
+            return;
+        }
+        String action = args[1].toLowerCase(Locale.ROOT);
+        WatchlistManager wm = plugin.getWatchlistManager();
+        switch (action) {
+            case "add" -> {
+                if (args.length < 3) {
                     player.sendMessage(plugin.getMessages().msg("usage.watch"));
-                    return true;
+                    return;
                 }
-                String action = args[1].toLowerCase(Locale.ROOT);
-                WatchlistManager wm = plugin.getWatchlistManager();
-                switch (action) {
-                    case "add" -> {
-                        if (args.length < 3) {
-                            player.sendMessage(plugin.getMessages().msg("usage.watch"));
-                            return true;
-                        }
-                        Material mat = parseMaterial(args[2]);
-                        if (mat == null) {
-                            player.sendMessage(plugin.getMessages().msg("watch.invalid-material", java.util.Map.of("material", args[2])));
-                            return true;
-                        }
-                        Double min = args.length >= 4 ? parseDouble(args[3]) : null;
-                        Double max = args.length >= 5 ? parseDouble(args[4]) : null;
-                        wm.addWatch(player, mat, min, max);
-                        player.sendMessage(plugin.getMessages().msg("watch.added", java.util.Map.of(
-                                "material", mat.name(),
-                                "min", min == null ? "-" : dev.lsdmc.silkAH.util.Text.money(min),
-                                "max", max == null ? "-" : dev.lsdmc.silkAH.util.Text.money(max)
-                        )));
-                        return true;
-                    }
-                    case "remove" -> {
-                        if (args.length < 3) {
-                            player.sendMessage(plugin.getMessages().msg("usage.watch"));
-                            return true;
-                        }
-                        Material mat = parseMaterial(args[2]);
-                        if (mat == null) {
-                            player.sendMessage(plugin.getMessages().msg("watch.invalid-material", java.util.Map.of("material", args[2])));
-                            return true;
-                        }
-                        boolean removed = wm.removeWatch(player, mat);
-                        if (removed) {
-                            player.sendMessage(plugin.getMessages().msg("watch.removed", java.util.Map.of("material", mat.name())));
-                        } else {
-                            player.sendMessage(plugin.getMessages().msg("watch.list.empty"));
-                        }
-                        return true;
-                    }
-                    case "list" -> {
-                        var list = wm.getWatches(player);
-                        if (list.isEmpty()) {
-                            player.sendMessage(plugin.getMessages().msg("watch.list.empty"));
-                        } else {
-                            player.sendMessage(plugin.getMessages().msg("watch.list.header"));
-                            list.forEach(w -> player.sendMessage(plugin.getMessages().msg("watch.list.entry", java.util.Map.of(
-                                    "material", w.getKey().name(),
-                                    "min", w.getMinPrice() == null ? "-" : dev.lsdmc.silkAH.util.Text.money(w.getMinPrice()),
-                                    "max", w.getMaxPrice() == null ? "-" : dev.lsdmc.silkAH.util.Text.money(w.getMaxPrice())
-                            ))));
-                        }
-                        return true;
-                    }
-                    case "clear" -> {
-                        wm.clear(player);
-                        player.sendMessage(plugin.getMessages().msg("watch.cleared"));
-                        return true;
-                    }
-                    default -> {
-                        player.sendMessage(plugin.getMessages().msg("usage.watch"));
-                        return true;
-                    }
+                Material mat = parseMaterial(args[2]);
+                if (mat == null) {
+                    player.sendMessage(plugin.getMessages().msg("watch.invalid-material", java.util.Map.of("material", args[2])));
+                    return;
+                }
+                Double min = args.length >= 4 ? parseDouble(args[3]) : null;
+                Double max = args.length >= 5 ? parseDouble(args[4]) : null;
+                wm.addWatch(player, mat, min, max);
+                player.sendMessage(plugin.getMessages().msg("watch.added", java.util.Map.of(
+                        "material", mat.name(),
+                        "min", min == null ? "-" : Text.money(min),
+                        "max", max == null ? "-" : Text.money(max)
+                )));
+            }
+            case "remove" -> {
+                if (args.length < 3) {
+                    player.sendMessage(plugin.getMessages().msg("usage.watch"));
+                    return;
+                }
+                Material mat = parseMaterial(args[2]);
+                if (mat == null) {
+                    player.sendMessage(plugin.getMessages().msg("watch.invalid-material", java.util.Map.of("material", args[2])));
+                    return;
+                }
+                if (wm.removeWatch(player, mat)) {
+                    player.sendMessage(plugin.getMessages().msg("watch.removed", java.util.Map.of("material", mat.name())));
+                } else {
+                    player.sendMessage(plugin.getMessages().msg("watch.list.empty"));
                 }
             }
-            case "search" -> {
-                if (!player.hasPermission("silkah.search")) {
-                    player.sendMessage(plugin.getMessages().msg("no-permission"));
-                    return true;
+            case "list" -> {
+                var list = wm.getWatches(player);
+                if (list.isEmpty()) {
+                    player.sendMessage(plugin.getMessages().msg("watch.list.empty"));
+                } else {
+                    player.sendMessage(plugin.getMessages().msg("watch.list.header"));
+                    list.forEach(w -> player.sendMessage(plugin.getMessages().msg("watch.list.entry", java.util.Map.of(
+                            "material", w.getKey().name(),
+                            "min", w.getMinPrice() == null ? "-" : Text.money(w.getMinPrice()),
+                            "max", w.getMaxPrice() == null ? "-" : Text.money(w.getMaxPrice())
+                    ))));
                 }
-                player.sendMessage(plugin.getMessages().msg("coming-soon"));
-                return true;
             }
-            case "relist" -> {
-                if (!player.hasPermission("silkah.relist")) {
-                    player.sendMessage(plugin.getMessages().msg("no-permission"));
-                    return true;
-                }
-                if (args.length < 2) {
-                    player.sendMessage(plugin.getMessages().msg("usage.relist"));
-                    return true;
-                }
-                try {
-                    UUID id = UUID.fromString(args[1]);
-                    Double price = null;
-                    if (args.length >= 3) {
-                        price = parseDouble(args[2]);
-                        if (price == null || price <= 0) {
-                            player.sendMessage(plugin.getMessages().msg("invalid-price"));
-                            return true;
-                        }
-                    }
-                    plugin.getListingManager().relist(player, id, price == null ? -1D : price);
-                } catch (IllegalArgumentException ex) {
-                    player.sendMessage(plugin.getMessages().msg("invalid-uuid", java.util.Map.of("value", args[1])));
-                }
-                return true;
+            case "clear" -> {
+                wm.clear(player);
+                player.sendMessage(plugin.getMessages().msg("watch.cleared"));
             }
-            case "notifications", "notify", "alerts" -> {
-                boolean enabled = plugin.getSettingsManager().toggleNotifications(player.getUniqueId());
-                String state = enabled ? "enabled" : "disabled";
-                player.sendMessage(plugin.getMessages().msg("notifications-toggled", java.util.Map.of("state", state)));
-                return true;
-            }
-            case "cancel", "remove", "delist" -> {
-                if (!player.hasPermission("silkah.cancel")) {
-                    player.sendMessage(plugin.getMessages().msg("no-permission"));
-                    return true;
-                }
-                if (args.length < 2) {
-                    player.sendMessage(plugin.getMessages().msg("usage.cancel"));
-                    return true;
-                }
-                // Accept full UUID or a readable short token (e.g., first 8 chars before the first dash)
-                String token = args[1];
-                UUID id = tryParseUuid(token);
-                if (id == null) {
-                    // Resolve by prefix among the player's own active listings
-                    String needleCompact = token.toLowerCase(Locale.ROOT).replace("-", "");
-                    var mine = new java.util.ArrayList<dev.lsdmc.silkAH.model.Listing>();
-                    for (var l : plugin.getListingManager().getActiveListings()) {
-                        if (l.getSeller().equals(player.getUniqueId())) mine.add(l);
-                    }
-                    java.util.List<dev.lsdmc.silkAH.model.Listing> matches = new java.util.ArrayList<>();
-                    for (var l : mine) {
+            default -> player.sendMessage(plugin.getMessages().msg("usage.watch"));
+        }
+    }
+
+    private void handleCancel(Player player, String[] args) {
+        if (!player.hasPermission("silkah.cancel")) {
+            player.sendMessage(plugin.getMessages().msg("no-permission"));
+            return;
+        }
+        if (args.length < 2) {
+            player.sendMessage(plugin.getMessages().msg("usage.cancel"));
+            return;
+        }
+        String token = args[1];
+        UUID id = tryParseUuid(token);
+        if (id == null) {
+            String needle = token.toLowerCase(Locale.ROOT).replace("-", "");
+            var matches = plugin.getListingManager().getActiveListings().stream()
+                    .filter(l -> l.getSeller().equals(player.getUniqueId()))
+                    .filter(l -> {
                         String full = l.getId().toString().toLowerCase(Locale.ROOT);
                         String compact = full.replace("-", "");
                         String firstSeg = full.substring(0, Math.min(8, full.length()));
-                        if (compact.startsWith(needleCompact) || firstSeg.startsWith(needleCompact)) {
-                            matches.add(l);
-                        }
-                    }
-                    if (matches.size() == 1) {
-                        id = matches.get(0).getId();
-                    }
-                }
-
-                if (id == null) {
-                    player.sendMessage(plugin.getMessages().msg("invalid-uuid", java.util.Map.of("value", args[1])));
-                    return true;
-                }
-
-                var result = plugin.getListingManager().cancelListing(player, id);
-                switch (result) {
-                    case SUCCESS -> player.sendMessage(plugin.getMessages().msg("cancel.success"));
-                    case NOT_OWNER -> player.sendMessage(plugin.getMessages().msg("cancel.not-owner"));
-                    case NOT_FOUND -> player.sendMessage(plugin.getMessages().msg("cancel.not-found"));
-                }
-                return true;
-            }
-            default -> {
-                // Unknown subcommand: show basic help inline
-                sendHelp(player, label);
-                return true;
-            }
+                        return compact.startsWith(needle) || firstSeg.startsWith(needle);
+                    })
+                    .toList();
+            if (matches.size() == 1) id = matches.get(0).getId();
         }
+
+        if (id == null) {
+            player.sendMessage(plugin.getMessages().msg("invalid-uuid", java.util.Map.of("value", args[1])));
+            return;
+        }
+
+        var result = plugin.getListingManager().cancelListing(player, id);
+        switch (result) {
+            case SUCCESS -> player.sendMessage(plugin.getMessages().msg("cancel.success"));
+            case NOT_OWNER -> player.sendMessage(plugin.getMessages().msg("cancel.not-owner"));
+            case NOT_FOUND -> player.sendMessage(plugin.getMessages().msg("cancel.not-found"));
+        }
+    }
+
+    private void handleAdmin(Player player, String[] args) {
+        if (!player.hasPermission("silkah.admin")) {
+            player.sendMessage(plugin.getMessages().msg("no-permission"));
+            return;
+        }
+        if (args.length < 2) {
+            player.sendMessage(Text.mm("<red>Usage: /ah admin <cancel|returns> ...</red>"));
+            return;
+        }
+        String sub = args[1].toLowerCase(Locale.ROOT);
+        switch (sub) {
+            case "cancel" -> {
+                if (args.length < 3) {
+                    player.sendMessage(Text.mm("<red>Usage: /ah admin cancel <id></red>"));
+                    return;
+                }
+                UUID id = tryParseUuid(args[2]);
+                if (id == null) {
+                    player.sendMessage(Text.mm("<red>Invalid UUID.</red>"));
+                    return;
+                }
+                boolean ok = plugin.getListingManager().cancelListingAdmin(player, id);
+                player.sendMessage(plugin.getMessages().prefix().append(Text.mm(ok ? "<green>Force cancelled listing.</green>" : "<red>Listing not found.</red>")));
+            }
+            case "returns" -> {
+                if (args.length < 3) {
+                    player.sendMessage(Text.mm("<red>Usage: /ah admin returns <player></red>"));
+                    return;
+                }
+                OfflinePlayer target = Bukkit.getOfflinePlayer(args[2]);
+                new dev.lsdmc.silkAH.gui.ReturnsMenu(plugin).open(player, 0, null, false, null, target.getUniqueId());
+            }
+            default -> player.sendMessage(Text.mm("<red>Unknown admin subcommand.</red>"));
+        }
+    }
+
+    private void handleReload(CommandSender sender) {
+        if (!sender.hasPermission("silkah.admin")) {
+            sender.sendMessage(plugin.getMessages().msg("no-permission"));
+            return;
+        }
+        plugin.reloadConfig();
+        plugin.getMessages().reload();
+        sender.sendMessage(plugin.getMessages().msg("reloaded"));
+    }
+
+    private void handleToggleNotifications(Player player) {
+        boolean enabled = plugin.getSettingsManager().toggleNotifications(player.getUniqueId());
+        player.sendMessage(plugin.getMessages().msg("notifications-toggled", java.util.Map.of("state", enabled ? "enabled" : "disabled")));
+    }
+
+    private void handleInspect(Player player, String[] args) {
+        if (args.length < 2) {
+            player.sendMessage(plugin.getMessages().msg("usage.inspect"));
+            return;
+        }
+        UUID id = tryParseUuid(args[1]);
+        if (id == null) {
+            player.sendMessage(plugin.getMessages().msg("invalid-uuid", java.util.Map.of("value", args[1])));
+            return;
+        }
+        var opt = plugin.getListingManager().getById(id);
+        if (opt.isEmpty()) {
+            player.sendMessage(plugin.getMessages().msg("listing-unavailable"));
+            return;
+        }
+        var l = opt.get();
+        String seller = Bukkit.getOfflinePlayer(l.getSeller()).getName();
+        player.sendMessage(plugin.getMessages().prefix().append(Text.mm("<gray>Listing Details:</gray>")));
+        player.sendMessage(Text.mm("<gray>  Item:</gray> <white>" + Text.pretty(l.getItem().getType()) + "</white>"));
+        player.sendMessage(Text.mm("<gray>  Price:</gray> <gold>$" + Text.money(l.getPrice()) + "</gold>"));
+        player.sendMessage(Text.mm("<gray>  Seller:</gray> <white>" + (seller == null ? l.getSeller() : seller) + "</white>"));
+        player.sendMessage(Text.mm("<gray>  ID:</gray> <dark_gray>" + l.getId() + "</dark_gray>"));
+    }
+
+    private void handleCompact(Player player) {
+        if (!player.hasPermission("silkah.compact")) {
+            player.sendMessage(plugin.getMessages().msg("no-permission"));
+            return;
+        }
+        new SlimViewMenu(plugin).open(player);
+    }
+
+    private void handleSearch(Player player) {
+        if (!player.hasPermission("silkah.search")) {
+            player.sendMessage(plugin.getMessages().msg("no-permission"));
+            return;
+        }
+        player.sendMessage(plugin.getMessages().msg("coming-soon"));
+    }
+
+    private void handleRelist(Player player, String[] args) {
+        if (!player.hasPermission("silkah.relist")) {
+            player.sendMessage(plugin.getMessages().msg("no-permission"));
+            return;
+        }
+        if (args.length < 2) {
+            player.sendMessage(plugin.getMessages().msg("usage.relist"));
+            return;
+        }
+        UUID id = tryParseUuid(args[1]);
+        if (id == null) {
+            player.sendMessage(plugin.getMessages().msg("invalid-uuid", java.util.Map.of("value", args[1])));
+            return;
+        }
+        Double price = args.length >= 3 ? parseDouble(args[2]) : null;
+        if (args.length >= 3 && (price == null || price <= 0)) {
+            player.sendMessage(plugin.getMessages().msg("invalid-price"));
+            return;
+        }
+        plugin.getListingManager().relist(player, id, price == null ? -1D : price);
+    }
+
+    private int getClampedDuration(Player player, Integer requestedHours) {
+        int minH = plugin.getLimitManager().getMinDurationHours(player);
+        int maxH = plugin.getLimitManager().getMaxDurationHours(player);
+        int hours = (requestedHours == null) ? plugin.getLimitManager().getDefaultDurationHours(player) : requestedHours;
+        return Math.max(minH, Math.min(maxH, hours));
     }
 
     @Override
